@@ -1,6 +1,6 @@
 # Barcode Detection and Decoding
 
-Real-time barcode detection and decoding using classical image processing (OpenCV) and the ZBar library (`pyzbar`). This repository extends the static-image approach from [pyxploiter/Barcode-Detection-and-Decoding](https://github.com/pyxploiter/Barcode-Detection-and-Decoding) with a webcam-based scanner, rotation correction, and a simple product lookup layer.
+Real-time barcode detection and decoding using classical image processing (OpenCV) and the ZBar library (`pyzbar`). This repository extends the static-image approach from [pyxploiter/Barcode-Detection-and-Decoding](https://github.com/pyxploiter/Barcode-Detection-and-Decoding) with a live camera scanner, rotation correction, and a simple product lookup layer.
 
 **Author:** [rahma-khaled](https://github.com/rahma-khaled)
 
@@ -9,13 +9,13 @@ Real-time barcode detection and decoding using classical image processing (OpenC
 The project has two main parts:
 
 1. **Static detection** (`detect_barcode_opencv.py`) — locates a barcode region in a single image using gradient filtering, thresholding, morphology, and contour analysis.
-2. **Live scanner** (`advanced_barcode_scanner.py`) — reads frames from a webcam, decodes barcodes with `pyzbar`, optionally deskews tilted regions using `cv2.minAreaRect()`, and displays product information on the video feed.
+2. **Live scanner** (`advanced_barcode_scanner.py`) — captures video from the device camera (built-in laptop or phone camera via index `0`), decodes barcodes with `pyzbar`, optionally deskews tilted regions using `cv2.minAreaRect()`, and displays product information on the video feed.
 
 ## Requirements
 
 - Python 3.8+
-- Webcam (for the live scanner)
-- Windows users: DirectShow is used automatically for camera capture
+- Device camera with driver access (default index `0`)
+- Windows: DirectShow backend is used automatically for stable capture
 
 Install dependencies:
 
@@ -33,7 +33,7 @@ python advanced_barcode_scanner.py
 
 | Argument | Description |
 |----------|-------------|
-| `-c`, `--camera` | Camera index (default: `0`) |
+| `-c`, `--camera` | Camera device index (default: `0` = primary camera) |
 | `--scale` | Internal resize factor for detection (default: `0.65`) |
 | `--debug` | Show `minAreaRect` angle and deskew values on screen |
 
@@ -92,12 +92,11 @@ A successful decode with no dictionary entry shows **Unknown Product** on the HU
 
 ```
 .
-├── advanced_barcode_scanner.py   # Real-time scanner
+├── advanced_barcode_scanner.py   # Real-time camera scanner
 ├── detect_barcode_opencv.py      # Static-image detection
 ├── barcode_detect_and_decode.py  # Legacy zbar sample
 ├── requirements.txt
 ├── imgs/                         # Methodology and result figures
-├── LICENSE
 └── README.md
 ```
 
@@ -106,7 +105,3 @@ A successful decode with no dictionary entry shows **Unknown Product** on the HU
 - Original detection concept: [pyxploiter/Barcode-Detection-and-Decoding](https://github.com/pyxploiter/Barcode-Detection-and-Decoding)
 - OpenCV: https://opencv.org/
 - pyzbar (ZBar): https://github.com/NaturalHistoryMuseum/pyzbar
-
-## License
-
-See [LICENSE](LICENSE) in this repository.

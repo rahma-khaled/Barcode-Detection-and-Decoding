@@ -2,7 +2,7 @@
 """
 advanced_barcode_scanner.py
 ----------------------------
-Production-oriented real-time barcode scanner for webcam input.
+Production-oriented real-time barcode scanner using the device camera.
 
 Extends classical OpenCV detection (Scharr gradients, blur, threshold,
 morphology, contours, minAreaRect) with pyzbar decoding, rotation-based
@@ -112,7 +112,7 @@ class AdvancedBarcodeScanner:
     # Camera lifecycle
     # ------------------------------------------------------------------
     def open_camera(self) -> cv2.VideoCapture:
-        """Open default backend webcam; raises RuntimeError on failure."""
+        """Open the device camera; raises RuntimeError on failure."""
         # MSMF often fails to grab frames on Windows; DirectShow is more reliable.
         if sys.platform == "win32":
             cap = cv2.VideoCapture(self.camera_index, cv2.CAP_DSHOW)
@@ -120,7 +120,7 @@ class AdvancedBarcodeScanner:
             cap = cv2.VideoCapture(self.camera_index)
         if not cap.isOpened():
             raise RuntimeError(
-                f"Could not open webcam index {self.camera_index}. "
+                f"Could not open camera index {self.camera_index}. "
                 "Check device permissions, drivers, or try another index (1, 2, ...)."
             )
         # Prefer a stable size where supported (best-effort).
@@ -163,7 +163,7 @@ class AdvancedBarcodeScanner:
         gradient = cv2.convertScaleAbs(gradient)
 
         blurred = cv2.blur(gradient, (3, 3))
-        # Otsu adapts to webcam lighting; fixed 225 was too strict for live video.
+        # Otsu adapts to scene lighting; fixed threshold was too strict for live video.
         otsu_val, thresh = cv2.threshold(blurred, 0, 255, cv2.THRESH_BINARY | cv2.THRESH_OTSU)
         if otsu_val < self.binary_threshold:
             _, thresh = cv2.threshold(blurred, self.binary_threshold, 255, cv2.THRESH_BINARY)
@@ -283,7 +283,7 @@ class AdvancedBarcodeScanner:
         return list(pyzbar.decode(gray_u8))
 
     def _upscale_for_decode(self, gray: np.ndarray) -> np.ndarray:
-        """pyzbar needs enough bar width; upscale small crops from the webcam."""
+        """pyzbar needs enough bar width; upscale small crops from the camera frame."""
         h, w = gray.shape[:2]
         if w >= self.decode_upscale_min_width:
             return gray
@@ -296,7 +296,7 @@ class AdvancedBarcodeScanner:
         variants = [gray]
         clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
         variants.append(clahe.apply(gray))
-        # Sharpen (unsharp mask) — helps soft webcam focus
+        # Sharpen (unsharp mask) — helps soft camera focus
         blur = cv2.GaussianBlur(gray, (0, 0), 1.0)
         sharp = cv2.addWeighted(gray, 1.5, blur, -0.5, 0)
         variants.append(sharp)
@@ -495,7 +495,7 @@ class AdvancedBarcodeScanner:
         if not det.decoded_text:
             self._draw_scan_guide(frame_bgr)
 
-        # Prefer pyzbar's true barcode outline over classical contour (often wrong on webcam)
+        # Prefer pyzbar's true barcode outline over classical contour (often wrong on live video)
         if det.decode_polygon is not None:
             cv2.polylines(frame_bgr, [det.decode_polygon], isClosed=True, color=(0, 255, 0), thickness=2)
             top_center_x = int(np.mean(det.decode_polygon[:, 0]))
@@ -590,8 +590,8 @@ class AdvancedBarcodeScanner:
 def main() -> None:
     import argparse
 
-    parser = argparse.ArgumentParser(description="Real-time advanced barcode scanner (webcam).")
-    parser.add_argument("-c", "--camera", type=int, default=0, help="Webcam index (default: 0).")
+    parser = argparse.ArgumentParser(description="Real-time advanced barcode scanner (device camera).")
+    parser.add_argument("-c", "--camera", type=int, default=0, help="Camera device index (default: 0).")
     parser.add_argument(
         "--scale",
         type=float,
